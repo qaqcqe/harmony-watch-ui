@@ -7,3 +7,5 @@ pub mod geom;
 pub mod round;
 pub mod theme;
 pub mod text;
+pub mod render;
+pub mod scene;
