@@ -17,6 +17,8 @@ pub enum Prim {
     /// An image set with `Renderer::set_image`, drawn into the quad `corners` (top-left, top-right, bottom-left,
     /// bottom-right), so it can turn.
     Image { id: u32, corners: [(f32, f32); 4], opacity: f32 },
+    /// An image whose alpha is a mask filled with `color`.
+    Mask { id: u32, corners: [(f32, f32); 4], color: Color },
     /// Clip what follows to `rect` until the matching `PopClip`.
     PushClip(Rect),
     PopClip,
@@ -57,6 +59,11 @@ impl Scene {
     pub fn image(&mut self, id: u32, rect: Rect, opacity: f32) {
         let (x, y, r, b) = (rect.x, rect.y, rect.right(), rect.bottom());
         self.prims.push(Prim::Image { id, corners: [(x, y), (r, y), (x, b), (r, b)], opacity });
+    }
+
+    pub fn mask(&mut self, id: u32, rect: Rect, color: Color) {
+        let (x, y, r, b) = (rect.x, rect.y, rect.right(), rect.bottom());
+        self.prims.push(Prim::Mask { id, corners: [(x, y), (r, y), (x, b), (r, b)], color });
     }
 
     pub fn push_clip(&mut self, r: Rect) {

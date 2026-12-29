@@ -35,7 +35,9 @@ pub fn row_icon(ui: &mut Ui, r: Rect, icon: Icon, fill: Color, image_size: f32) 
     let fg = ui.theme.colors.foreground;
     match icon {
         Icon::Symbol(_) => ui.icon(icon, r, 20.0, fg),
-        Icon::Image(_) => ui.icon(icon, Rect::new(cx - image_size / 2.0, cy - image_size / 2.0, image_size, image_size), image_size, fg),
+        Icon::Image(_) | Icon::Mask(_) => {
+            ui.icon(icon, Rect::new(cx - image_size / 2.0, cy - image_size / 2.0, image_size, image_size), image_size, fg)
+        }
     }
 }
 
@@ -107,29 +109,41 @@ fn row_styles(ui: &Ui, spec: &RowSpec) -> (TextStyle, TextStyle) {
     (label, sub)
 }
 
-/// A list row like the system menus: a rounded card with an icon, up to two lines and a muted line. Pass a
-/// `swipe_id` and an `action` icon to make it swipe left to reveal that action; `action_tapped` reports a tap on it.
-pub fn list_row(ui: &mut Ui, top: f32, spec: &RowSpec, swipe: Option<(u64, Icon, Color)>) -> (RowResponse, bool) {
+/// How far a row opens to show `n` round actions: 44 vp each, 6 apart, 4 before and 12 after.
+pub fn swipe_width(n: usize) -> f32 {
+    if n == 0 { 0.0 } else { n as f32 * 44.0 + (n as f32 - 1.0) * 6.0 + 16.0 }
+}
+
+/// A list row like the system menus: a rounded card with an icon, up to two lines and a muted line. With
+/// `swipe = Some((id, actions))` it swipes left to reveal round `actions` (icon, fill); the second value is the action
+/// tapped, if any.
+pub fn list_row(ui: &mut Ui, top: f32, spec: &RowSpec, swipe: Option<(u64, &[(Icon, Color)])>) -> (RowResponse, Option<usize>) {
     let width = ui.screen.side;
     let h = row_height(ui, spec, width);
     let (rect_w, text_w) = row_widths(ui, spec, width);
     let x0 = (width - rect_w) / 2.0;
     let base = Rect::new(x0, top, rect_w, h);
     let mut dx = 0.0;
-    let mut action_tapped = false;
-    if let Some((id, icon, fill)) = swipe {
-        dx = ui.swipe_row(id, base);
+    let mut action = None;
+    if let Some((id, actions)) = swipe {
+        let open = swipe_width(actions.len());
+        dx = ui.swipe_row(id, base, open);
         if dx < -0.5 {
-            // The action sits behind the row, at its right end.
+            let shown = (-dx / open).clamp(0.0, 1.0);
             let d = 44.0;
-            let c = (base.right() - d / 2.0 - 4.0, top + h / 2.0);
-            let shown = (-dx / crate::input::Input::SWIPE_OPEN).clamp(0.0, 1.0);
-            ui.scene.circle(c, d / 2.0, fill.with_alpha(shown));
-            let r = Rect::new(c.0 - d / 2.0, c.1 - d / 2.0, d, d);
-            let fg = ui.theme.colors.foreground.with_alpha(shown);
-            ui.icon(icon, r, 22.0, fg);
-            if shown > 0.9 && ui.tapped(r) {
-                action_tapped = true;
+            let mut cx = base.right() - 12.0 - d / 2.0 - (actions.len() as f32 - 1.0) * (d + 6.0);
+            for (i, (icon, fill)) in actions.iter().enumerate() {
+                let c = (cx, top + h / 2.0);
+                ui.scene.circle(c, d / 2.0, fill.with_alpha(shown));
+                let r = Rect::new(c.0 - d / 2.0, c.1 - d / 2.0, d, d);
+                let fg = ui.theme.colors.foreground.with_alpha(shown);
+                let size = if matches!(icon, Icon::Symbol(_)) { 20.0 } else { 24.0 };
+                let ir = Rect::new(c.0 - size / 2.0, c.1 - size / 2.0, size, size);
+                ui.icon(*icon, if matches!(icon, Icon::Symbol(_)) { r } else { ir }, size, fg);
+                if shown > 0.9 && ui.tapped(r) {
+                    action = Some(i);
+                }
+                cx += d + 6.0;
             }
         }
     }
@@ -162,8 +176,8 @@ pub fn list_row(ui: &mut Ui, top: f32, spec: &RowSpec, swipe: Option<(u64, Icon,
         let c = if spec.picture { Color::WHITE } else { ui.theme.colors.muted };
         ui.icon(t, tr, s, c);
     }
-    let tapped = !action_tapped && dx > -0.5 && ui.tapped(r);
-    (RowResponse { height: h, tapped }, action_tapped)
+    let tapped = action.is_none() && dx > -0.5 && ui.tapped(r);
+    (RowResponse { height: h, tapped }, action)
 }
 
 /// A full-width pill with a label.

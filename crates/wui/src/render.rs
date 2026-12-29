@@ -133,6 +133,10 @@ struct TexOut {
     let a = t.r * o.color.a;
     return vec4<f32>(o.color.rgb * a, a);
   }
+  if (o.mode.y > 0.5) {
+    let m = t.a * o.color.a;
+    return vec4<f32>(o.color.rgb * m, m);
+  }
   let a = t.a * o.color.a;
   return vec4<f32>(t.rgb * a, a);
 }
@@ -536,6 +540,19 @@ impl Renderer {
                         uv: [0.0, 0.0, 1.0, 1.0],
                         color: [1.0, 1.0, 1.0, *opacity],
                         mode: [1.0, 0.0, 0.0, 0.0],
+                    });
+                }
+                Prim::Mask { id, corners, color } => {
+                    if !self.images.contains_key(id) {
+                        continue;
+                    }
+                    let c = corners.map(|(x, y)| (x * s, y * s));
+                    push_tex(&mut cmds, &mut texs, Some(*id), TexInst {
+                        p01: [c[0].0, c[0].1, c[1].0, c[1].1],
+                        p23: [c[2].0, c[2].1, c[3].0, c[3].1],
+                        uv: [0.0, 0.0, 1.0, 1.0],
+                        color: rgba(*color),
+                        mode: [1.0, 1.0, 0.0, 0.0],
                     });
                 }
                 Prim::PushClip(r) => {

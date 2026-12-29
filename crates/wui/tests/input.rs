@@ -2,7 +2,7 @@ use wui::geom::Rect;
 use wui::input::{Input, Regions};
 
 fn list_regions() -> Regions {
-    Regions { scroll: Some((1, Rect::new(0.0, 0.0, 233.0, 233.0), 600.0)), swipe_rows: vec![(7, Rect::new(10.0, 100.0, 210.0, 56.0))] }
+    Regions { scroll: Some((1, Rect::new(0.0, 0.0, 233.0, 233.0), 600.0)), swipe_rows: vec![(7, Rect::new(10.0, 100.0, 210.0, 56.0), Input::SWIPE_OPEN)] }
 }
 
 #[test]

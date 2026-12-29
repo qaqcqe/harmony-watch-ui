@@ -57,13 +57,14 @@ fn rows(ui: &mut Ui) {
         RowSpec { icon: Some(Icon::Symbol(sym::STAR)), icon_fill: Color::hex("#C28417"), label: "Vuốt trái để xoá", ..RowSpec::default() },
     ];
     for (i, s) in specs.iter().enumerate() {
-        let swipe = if i == 3 { Some((40, Icon::Symbol(sym::XMARK), c.danger)) } else { None };
-        let (r, deleted) = list_row(ui, y, s, swipe);
+        let actions = [(Icon::Symbol(sym::STAR), c.primary), (Icon::Symbol(sym::XMARK), c.danger)];
+        let swipe = if i == 3 { Some((40, &actions[..])) } else { None };
+        let (r, action) = list_row(ui, y, s, swipe);
         if r.tapped {
             ui.emit(format!("gallery.row:{i}"));
         }
-        if deleted {
-            ui.emit("gallery.delete");
+        if let Some(a) = action {
+            ui.emit(format!("gallery.action:{a}"));
         }
         y += r.height + ui.theme.metrics.row_gap;
     }

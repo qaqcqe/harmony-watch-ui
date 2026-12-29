@@ -8,11 +8,13 @@ use crate::scene::{Prim, Scene};
 use crate::text::{layout, Align, Fonts, TextLayout, TextStyle, Weight};
 use crate::theme::Theme;
 
-/// An icon: a glyph of the system symbol font (its code point), or an image set by id.
+/// An icon: a glyph of the system symbol font (its code point), an image set by id drawn as it is, or an image used
+/// as a mask and filled with the icon's colour.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Icon {
     Symbol(u32),
     Image(u32),
+    Mask(u32),
 }
 
 pub struct Ui<'a> {
@@ -121,6 +123,7 @@ impl<'a> Ui<'a> {
                 self.scene.prims.push(Prim::Glyph { face: crate::text::FaceId::Symbols, id, x, y, size, color });
             }
             Icon::Image(id) => self.scene.image(id, r, color.a),
+            Icon::Mask(id) => self.scene.mask(id, r, color),
         }
     }
 
@@ -143,8 +146,8 @@ impl<'a> Ui<'a> {
         self.regions.scroll = Some((id, view, content_height));
     }
 
-    pub fn swipe_row(&mut self, id: u64, r: Rect) -> f32 {
-        self.regions.swipe_rows.push((id, r));
+    pub fn swipe_row(&mut self, id: u64, r: Rect, open: f32) -> f32 {
+        self.regions.swipe_rows.push((id, r, open));
         self.input.swipe_offset(id)
     }
 

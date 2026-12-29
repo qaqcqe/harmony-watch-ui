@@ -9,7 +9,8 @@ use crate::geom::Rect;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Regions {
     pub scroll: Option<(u64, Rect, f32)>,
-    pub swipe_rows: Vec<(u64, Rect)>,
+    /// Rows that swipe left: id, rect, and how far they open (vp).
+    pub swipe_rows: Vec<(u64, Rect, f32)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,6 +32,7 @@ struct Pointer {
     vy: f32,
     swipe_start: f32,
     scroll_start: f32,
+    open: f32,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -65,7 +67,7 @@ pub struct Input {
 impl Input {
     /// Movement under this (vp) is still a tap.
     pub const SLOP: f32 = 10.0;
-    /// How far a row opens.
+    /// How far a row with one action opens.
     pub const SWIPE_OPEN: f32 = 72.0;
     /// Vp the content moves per degree of crown, as the app's ArkUI screens did.
     pub const CROWN_VP_PER_DEGREE: f32 = 2.0;
@@ -89,7 +91,7 @@ impl Input {
             s.target = None;
             s.held = true;
         }
-        self.pointer = Some(Pointer { start: (x, y), pos: (x, y), mode: Mode::Undecided, last_t: t, vy: 0.0, swipe_start: 0.0, scroll_start });
+        self.pointer = Some(Pointer { start: (x, y), pos: (x, y), mode: Mode::Undecided, last_t: t, vy: 0.0, swipe_start: 0.0, scroll_start, open: Self::SWIPE_OPEN });
         self.dirty = true;
     }
 
@@ -97,8 +99,8 @@ impl Input {
         self.regions.scroll.map(|(id, _, _)| id)
     }
 
-    fn row_at(&self, x: f32, y: f32) -> Option<u64> {
-        self.regions.swipe_rows.iter().find(|(_, r)| r.contains(x, y)).map(|(id, _)| *id)
+    fn row_at(&self, x: f32, y: f32) -> Option<(u64, f32)> {
+        self.regions.swipe_rows.iter().find(|(_, r, _)| r.contains(x, y)).map(|(id, _, open)| (*id, *open))
     }
 
     pub fn moved(&mut self, x: f32, y: f32, t: f64) {
@@ -107,7 +109,8 @@ impl Input {
         if p.mode == Mode::Undecided && (dx.abs() > Self::SLOP || dy.abs() > Self::SLOP) {
             p.mode = if dx.abs() > dy.abs() {
                 match self.row_at(p.start.0, p.start.1) {
-                    Some(id) => {
+                    Some((id, open)) => {
+                        p.open = open;
                         p.swipe_start = self.swipe_offset(id);
                         let s = self.swipes.entry(id).or_default();
                         s.held = true;
@@ -149,7 +152,7 @@ impl Input {
             }
             Mode::Horizontal(id) => {
                 let s = self.swipes.entry(id).or_default();
-                s.offset = (p.swipe_start + dx).clamp(-Self::SWIPE_OPEN * 1.3, 0.0);
+                s.offset = (p.swipe_start + dx).clamp(-p.open * 1.3, 0.0);
                 s.target = s.offset;
             }
             _ => {}
@@ -180,7 +183,7 @@ impl Input {
             Mode::Horizontal(id) => {
                 let s = self.swipes.entry(id).or_default();
                 s.held = false;
-                s.target = if s.offset < -Self::SWIPE_OPEN / 2.0 { -Self::SWIPE_OPEN } else { 0.0 };
+                s.target = if s.offset < -p.open / 2.0 { -p.open } else { 0.0 };
             }
             Mode::Lost => {}
         }
