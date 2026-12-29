@@ -1,0 +1,10 @@
+[package]
+name = "wui"
+version = "0.0.1"
+description = "A small GPU UI kit for round HarmonyOS watches"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
