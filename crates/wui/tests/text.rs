@@ -29,6 +29,8 @@ fn max_lines_cuts_and_adds_an_ellipsis() {
     let l = layout(&f, t, &TextStyle { max_lines: 2, ..style(16.0) }, 170.0);
     assert_eq!(l.lines.len(), 2);
     assert!(l.lines[1].text.ends_with('…'), "{:?}", l.lines[1].text);
+    // A word that does not fit is dropped whole, and the space before it stays: "… vào buổi …", not "… vào bu…".
+    assert!(l.lines[1].text.ends_with(" …"), "{:?}", l.lines[1].text);
     assert!(l.lines[1].width <= 170.0 + 0.01);
     assert!(l.truncated);
 }

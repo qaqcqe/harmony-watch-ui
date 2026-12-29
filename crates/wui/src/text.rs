@@ -264,6 +264,7 @@ pub fn layout(fonts: &Fonts, text: &str, style: &TextStyle, max_width: f32) -> T
         ellipsis_last = true;
     }
     let ell = shape(font, style.size, "…");
+    let space = shape(font, style.size, " ");
     let ell_w = width_of(&ell);
     let line_h = style.line_height.unwrap_or_else(|| fonts.line_height(style.weight, style.size));
     let ascent = fonts.ascent(style.weight, style.size);
@@ -278,13 +279,20 @@ pub fn layout(fonts: &Fonts, text: &str, style: &TextStyle, max_width: f32) -> T
         let mut chars: String = run[a..b].iter().map(|g| g.ch).collect();
         let last = li + 1 == n;
         if last && ellipsis_last {
+            // The dropped text continues this line after a space. As the system's text does: fit what can be kept,
+            // drop a word that no longer fits whole, keep the space before it, then "…". A line that is a single
+            // word is cut inside it.
+            glyphs.extend(space.iter());
+            chars.push(' ');
             while !glyphs.is_empty() && glyphs.iter().map(|g| g.adv).sum::<f32>() + ell_w > max_width {
                 glyphs.pop();
                 chars.pop();
             }
-            while chars.ends_with(' ') {
-                glyphs.pop();
-                chars.pop();
+            if !chars.ends_with(' ') && chars.trim_end().contains(' ') {
+                while !chars.ends_with(' ') {
+                    glyphs.pop();
+                    chars.pop();
+                }
             }
             glyphs.extend(ell.iter());
             chars.push('…');
