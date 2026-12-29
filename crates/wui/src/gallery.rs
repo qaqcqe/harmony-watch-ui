@@ -70,7 +70,7 @@ fn rows(ui: &mut Ui) {
     }
     let content = y + off + (ui.screen.side - ui.theme.metrics.row_height) / 2.0;
     ui.end_scroll(1, view, content);
-    crate::components::arc_scrollbar(ui, off, content, view.h);
+    crate::components::arc_scrollbar(ui, 1, off, content, view.h);
 }
 
 fn tabs(ui: &mut Ui) {

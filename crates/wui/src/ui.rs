@@ -32,6 +32,8 @@ pub struct Ui<'a> {
     /// A part moves by itself (a spinner, a pulse) and wants the next frame.
     wants_frame: bool,
     scroll_stack: Vec<f32>,
+    /// The system's letter size setting: text and symbol sizes are multiplied by it, as ArkUI's `fp` are.
+    pub font_scale: f32,
 }
 
 impl<'a> Ui<'a> {
@@ -49,6 +51,7 @@ impl<'a> Ui<'a> {
             events: Vec::new(),
             wants_frame: false,
             scroll_stack: Vec::new(),
+            font_scale: 1.0,
         }
     }
 
@@ -87,7 +90,12 @@ impl<'a> Ui<'a> {
     // ---- text ----
 
     pub fn layout(&self, text: &str, style: &TextStyle, width: f32) -> TextLayout {
-        layout(self.fonts, text, style, width)
+        if (self.font_scale - 1.0).abs() < 1e-3 {
+            return layout(self.fonts, text, style, width);
+        }
+        let k = self.font_scale;
+        let scaled = TextStyle { size: style.size * k, line_height: style.line_height.map(|h| h * k), ..style.clone() };
+        layout(self.fonts, text, &scaled, width)
     }
 
     /// Draw `text` in a box `width` wide with its top at `y`; returns the height used.
@@ -107,6 +115,7 @@ impl<'a> Ui<'a> {
     pub fn icon(&mut self, icon: Icon, r: Rect, size: f32, color: Color) {
         match icon {
             Icon::Symbol(code) => {
+                let size = size * self.font_scale;
                 let Some(ch) = char::from_u32(code) else { return };
                 let Some(font) = self.fonts.face(crate::text::FaceId::Symbols) else { return };
                 use ab_glyph::{Font, PxScale, ScaleFont};

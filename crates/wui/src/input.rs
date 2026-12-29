@@ -43,6 +43,8 @@ struct Scroll {
     target: Option<f32>,
     max: f32,
     held: bool,
+    /// When it last moved, for a scroll bar that fades out.
+    moved_at: f64,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -140,6 +142,7 @@ impl Input {
         match p.mode {
             Mode::Vertical(id) => {
                 let s = self.scrolls.entry(id).or_default();
+                s.moved_at = t.max(1e-6);
                 let raw = p.scroll_start - dy;
                 // Past an edge the content follows the finger at half speed.
                 s.offset = if raw < 0.0 {
@@ -207,6 +210,11 @@ impl Input {
         self.dirty = true;
     }
 
+    /// Seconds since scroll area `id` last moved (infinite if never).
+    pub fn scroll_idle(&self, id: u64, now: f64) -> f64 {
+        self.scrolls.get(&id).map_or(f64::INFINITY, |s| if s.moved_at == 0.0 { f64::INFINITY } else { now - s.moved_at })
+    }
+
     /// Advance motion to time `t`.
     pub fn tick(&mut self, t: f64) {
         let dt = match self.last_tick {
@@ -222,12 +230,14 @@ impl Input {
             if s.held {
                 continue;
             }
+            let before = s.offset;
             if let Some(target) = s.target {
                 s.offset += (target - s.offset) * ease;
                 if (target - s.offset).abs() < 0.25 {
                     s.offset = target;
                     s.target = None;
                 }
+                s.moved_at = t;
                 continue;
             }
             if s.velocity != 0.0 {
@@ -248,6 +258,9 @@ impl Input {
                         s.offset = edge;
                     }
                 }
+            }
+            if s.offset != before {
+                s.moved_at = t;
             }
         }
         for s in self.swipes.values_mut() {

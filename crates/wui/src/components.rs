@@ -270,11 +270,19 @@ pub fn spinner(ui: &mut Ui, center: (f32, f32), diameter: f32, color: Color) {
     ui.animate();
 }
 
-/// The curved scroll bar at the right edge; shown while the content moves.
-pub fn arc_scrollbar(ui: &mut Ui, offset: f32, content: f32, view: f32) {
+/// The curved scroll bar at the right edge of scroll area `id`: shown while the content moves, then fades out.
+pub fn arc_scrollbar(ui: &mut Ui, id: u64, offset: f32, content: f32, view: f32) {
     if content <= view + 0.5 {
         return;
     }
+    const SHOW: f64 = 1.0;
+    const FADE: f64 = 0.4;
+    let idle = ui.input.scroll_idle(id, ui.now);
+    if idle > SHOW + FADE {
+        return;
+    }
+    let alpha = if idle <= SHOW { 1.0 } else { (1.0 - (idle - SHOW) / FADE) as f32 };
+    ui.animate();
     let side = ui.screen.side;
     let c = (side / 2.0, side / 2.0);
     let r = side / 2.0 - 4.0;
@@ -283,8 +291,8 @@ pub fn arc_scrollbar(ui: &mut Ui, offset: f32, content: f32, view: f32) {
     let start = PI / 2.0 - span / 2.0;
     let frac = (view / content).clamp(0.1, 1.0);
     let pos = (offset / (content - view)).clamp(0.0, 1.0);
-    let track = ui.theme.colors.foreground.with_alpha(0.15);
-    let thumb = ui.theme.colors.foreground.with_alpha(0.6);
+    let track = ui.theme.colors.foreground.with_alpha(0.15 * alpha);
+    let thumb = ui.theme.colors.foreground.with_alpha(0.6 * alpha);
     ui.scene.prims.push(Prim::Arc { center: c, radius: r, width: 4.0, start, sweep: span, color: track });
     let len = span * frac;
     ui.scene.prims.push(Prim::Arc { center: c, radius: r, width: 4.0, start: start + (span - len) * pos, sweep: len, color: thumb });

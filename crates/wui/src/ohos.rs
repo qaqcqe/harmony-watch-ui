@@ -36,6 +36,10 @@ pub trait App {
     fn take_scroll_resets(&mut self) -> Vec<u64> {
         Vec::new()
     }
+    /// The system's letter size setting (ArkUI `fp` per `vp`).
+    fn font_scale(&self) -> f32 {
+        1.0
+    }
 }
 
 // ---------- NAPI and XComponent ----------
@@ -179,6 +183,7 @@ impl Host {
         self.input.tick(now);
         let (Some(fonts), Some(gpu)) = (self.fonts.as_ref(), self.gpu.as_mut()) else { return (Vec::new(), false) };
         let mut ui = Ui::new(&self.theme, fonts, Screen::round(self.side_vp), &mut self.input, now);
+        ui.font_scale = self.app.font_scale();
         self.app.frame(&mut ui);
         let (scene, events, again) = ui.finish();
         let frame = match gpu.surface.get_current_texture() {
