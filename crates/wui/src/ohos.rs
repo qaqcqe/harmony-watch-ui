@@ -209,7 +209,6 @@ impl Host {
     }
 }
 
-#[link(name = "hilog_ndk.z")]
 /// Milliseconds since this process started (10 ms steps): `/proc/self/stat` start time against the boot clock.
 fn process_ms() -> Option<f64> {
     let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
@@ -233,6 +232,7 @@ fn process_ms() -> Option<f64> {
     Some((up - start_ticks / 100.0) * 1000.0)
 }
 
+#[link(name = "hilog_ndk.z")]
 unsafe extern "C" {
     fn OH_LOG_Print(kind: i32, level: i32, domain: u32, tag: *const c_char, fmt: *const c_char, ...) -> i32;
 }
