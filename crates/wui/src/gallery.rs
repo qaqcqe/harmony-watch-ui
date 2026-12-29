@@ -51,7 +51,7 @@ fn rows(ui: &mut Ui) {
     let mut y = 52.0 - off;
     title(ui, "Rows", 22.0 - off);
     let specs = [
-        RowSpec { icon: Some(Icon::Symbol(sym::MIC)), icon_fill: c.primary, label: "Hỏi NaBill", ..RowSpec::default() },
+        RowSpec { icon: Some(Icon::Symbol(sym::MIC)), icon_fill: c.primary, label: "Hỏi trợ lý", ..RowSpec::default() },
         RowSpec { icon: Some(Icon::Symbol(sym::GIFT)), icon_fill: Color::hex("#F0436A"), label: "Sinh nhật mẹ", sub: "còn 3 ngày", ..RowSpec::default() },
         RowSpec { icon: Some(Icon::Symbol(sym::COMPUTER)), icon_fill: Color::hex("#5B6BFF"), label: "Một tiêu đề rất dài để xem hàng xuống dòng và cắt bằng dấu ba chấm", ..RowSpec::default() },
         RowSpec { icon: Some(Icon::Symbol(sym::STAR)), icon_fill: Color::hex("#C28417"), label: "Vuốt trái để xoá", ..RowSpec::default() },
