@@ -32,6 +32,10 @@ pub trait App {
     fn theme(&self) -> Theme {
         Theme::dark()
     }
+    /// Scroll areas to put back at their top after the last `set_model` (a new screen opened). Open rows close too.
+    fn take_scroll_resets(&mut self) -> Vec<u64> {
+        Vec::new()
+    }
 }
 
 // ---------- NAPI and XComponent ----------
@@ -403,6 +407,13 @@ unsafe extern "C" fn js_set_model(env: napi_env, info: napi_callback_info) -> na
     let json = unsafe { string(env, v) };
     with_host(|h| {
         h.app.set_model(&json);
+        let resets = h.app.take_scroll_resets();
+        if !resets.is_empty() {
+            for id in resets {
+                h.input.reset_scroll(id, 0.0);
+            }
+            h.input.close_swipes();
+        }
         h.request_frame();
     });
     unsafe { undefined(env) }
