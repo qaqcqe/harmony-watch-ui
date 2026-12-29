@@ -75,3 +75,13 @@ fn heavier_weight_covers_more_pixels() {
     };
     assert!(ink(Weight::Bold) > ink(Weight::Regular) * 11 / 10);
 }
+
+#[test]
+fn a_letter_size_is_an_em_as_on_every_ui_platform() {
+    // Inter's capital H is 0.727 em tall: at 100 vp it is about 73 px, not the 63 a size taken as ascent − descent gives.
+    let f = fonts();
+    let l = layout(&f, "H", &style(100.0), 400.0);
+    let g = &l.glyphs[0];
+    let r = rasterize(&f, g.face, g.id, 100.0).expect("glyph");
+    assert!((70..=76).contains(&r.height), "H is {} px tall", r.height);
+}

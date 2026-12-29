@@ -8,6 +8,15 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::geom::Color;
 
+/// A letter size is an em size, as on every UI platform; ab_glyph's `PxScale` is the font's ascent − descent
+/// instead, so convert.
+pub fn em_scale<F: Font>(font: &F, px_per_em: f32) -> PxScale {
+    match font.units_per_em() {
+        Some(upem) if upem > 0.0 => PxScale::from(px_per_em * font.height_unscaled() / upem),
+        _ => PxScale::from(px_per_em),
+    }
+}
+
 /// A weight the kit draws. Each is an instance of the variable font's `wght` axis.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub enum Weight {
@@ -76,12 +85,16 @@ impl Fonts {
 
     /// Height of a line at `size` vp: ascent − descent + line gap.
     pub fn line_height(&self, weight: Weight, size: f32) -> f32 {
-        let f = self.text[weight.index()].as_scaled(PxScale::from(size));
+        let font = &self.text[weight.index()];
+        let f = font.as_scaled(em_scale(font, size));
         f.ascent() - f.descent() + f.line_gap()
     }
 
     pub fn ascent(&self, weight: Weight, size: f32) -> f32 {
-        self.text[weight.index()].as_scaled(PxScale::from(size)).ascent()
+        {
+            let font = &self.text[weight.index()];
+            font.as_scaled(em_scale(font, size)).ascent()
+        }
     }
 
     /// Does the symbol font have this code point?
@@ -155,7 +168,7 @@ struct Shaped {
 }
 
 fn shape(font: &FontRef<'static>, size: f32, s: &str) -> Vec<Shaped> {
-    let f = font.as_scaled(PxScale::from(size));
+    let f = font.as_scaled(em_scale(font, size));
     let chars: Vec<char> = s.chars().collect();
     let mut out = Vec::with_capacity(chars.len());
     for (i, &ch) in chars.iter().enumerate() {
@@ -317,7 +330,7 @@ pub struct Raster {
 /// Rasterise glyph `id` of `face` at `px` device pixels.
 pub fn rasterize(fonts: &Fonts, face: FaceId, id: GlyphId, px: f32) -> Option<Raster> {
     let font = fonts.face(face)?;
-    let glyph = id.with_scale(PxScale::from(px));
+    let glyph = id.with_scale(em_scale(font, px));
     let outline = font.outline_glyph(glyph)?;
     let b = outline.px_bounds();
     let (w, h) = (b.width().ceil() as u32, b.height().ceil() as u32);

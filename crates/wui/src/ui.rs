@@ -118,8 +118,8 @@ impl<'a> Ui<'a> {
                 let size = size * self.font_scale;
                 let Some(ch) = char::from_u32(code) else { return };
                 let Some(font) = self.fonts.face(crate::text::FaceId::Symbols) else { return };
-                use ab_glyph::{Font, PxScale, ScaleFont};
-                let f = font.as_scaled(PxScale::from(size));
+                use ab_glyph::{Font, ScaleFont};
+                let f = font.as_scaled(crate::text::em_scale(font, size));
                 let id = f.glyph_id(ch);
                 if id.0 == 0 {
                     return;
