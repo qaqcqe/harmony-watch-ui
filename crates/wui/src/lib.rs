@@ -10,3 +10,6 @@ pub mod text;
 pub mod render;
 pub mod scene;
 pub mod input;
+pub mod components;
+pub mod ui;
+pub mod gallery;
