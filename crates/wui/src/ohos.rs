@@ -203,13 +203,22 @@ impl Host {
         self.stats.last_frame_us = us;
         if self.stats.first_frame_ms.is_none() {
             self.stats.first_frame_ms = Some(self.now() * 1000.0);
-            log_line(&format!("UIBENCH first-frame {:.1} ms after module load", self.now() * 1000.0));
+            log_line(&format!("UIBENCH first-frame rust {} ms", process_ms().map_or(-1, |m| m as i64)));
         }
         (events, again)
     }
 }
 
 #[link(name = "hilog_ndk.z")]
+/// Milliseconds since this process started (10 ms steps): `/proc/self/stat` start time against `/proc/uptime`.
+fn process_ms() -> Option<f64> {
+    let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+    let after = &stat[stat.rfind(')')? + 2..];
+    let start_ticks: f64 = after.split_whitespace().nth(19)?.parse().ok()?;
+    let up: f64 = std::fs::read_to_string("/proc/uptime").ok()?.split_whitespace().next()?.parse().ok()?;
+    Some((up - start_ticks / 100.0) * 1000.0)
+}
+
 unsafe extern "C" {
     fn OH_LOG_Print(kind: i32, level: i32, domain: u32, tag: *const c_char, fmt: *const c_char, ...) -> i32;
 }
