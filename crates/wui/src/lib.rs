@@ -13,3 +13,5 @@ pub mod input;
 pub mod components;
 pub mod ui;
 pub mod gallery;
+#[cfg(target_env = "ohos")]
+pub mod ohos;
