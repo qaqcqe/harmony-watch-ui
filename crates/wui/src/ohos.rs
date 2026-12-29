@@ -210,12 +210,26 @@ impl Host {
 }
 
 #[link(name = "hilog_ndk.z")]
-/// Milliseconds since this process started (10 ms steps): `/proc/self/stat` start time against `/proc/uptime`.
+/// Milliseconds since this process started (10 ms steps): `/proc/self/stat` start time against the boot clock.
 fn process_ms() -> Option<f64> {
     let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
     let after = &stat[stat.rfind(')')? + 2..];
     let start_ticks: f64 = after.split_whitespace().nth(19)?.parse().ok()?;
-    let up: f64 = std::fs::read_to_string("/proc/uptime").ok()?.split_whitespace().next()?.parse().ok()?;
+    // Seconds since boot, as the start time counts them (the app may not read /proc/uptime).
+    #[repr(C)]
+    struct Timespec {
+        sec: i64,
+        nsec: i64,
+    }
+    unsafe extern "C" {
+        fn clock_gettime(clock: i32, ts: *mut Timespec) -> i32;
+    }
+    let mut ts = Timespec { sec: 0, nsec: 0 };
+    const CLOCK_BOOTTIME: i32 = 7;
+    if unsafe { clock_gettime(CLOCK_BOOTTIME, &mut ts) } != 0 {
+        return None;
+    }
+    let up = ts.sec as f64 + ts.nsec as f64 / 1e9;
     Some((up - start_ticks / 100.0) * 1000.0)
 }
 
